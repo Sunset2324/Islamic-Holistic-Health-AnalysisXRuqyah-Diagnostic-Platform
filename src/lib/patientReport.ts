@@ -21,6 +21,8 @@ export interface PatientReportData {
   patientName: string;
   age: number;
   consultantName: string;
+  /** "Konsultan" atau "Terapis". */
+  consultantLabel: string;
   dateLabel: string;
   sections: PatientReportSection[];
   disclaimer: string;
@@ -28,8 +30,14 @@ export interface PatientReportData {
 
 const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' });
 
-export function buildPatientReport(intake: PatientIntake, report: Report, consultantName: string, date: Date): PatientReportData {
-  const sections: PatientReportSection[] = [{ title: 'Saran dari konsultan', body: report.advice.trim() }];
+export function buildPatientReport(
+  intake: PatientIntake,
+  report: Report,
+  consultantName: string,
+  date: Date,
+  consultantLabel = 'Konsultan',
+): PatientReportData {
+  const sections: PatientReportSection[] = [{ title: `Saran dari ${consultantLabel.toLowerCase()}`, body: report.advice.trim() }];
 
   // Penilaian potensi: hanya kelompok yang dicentang "sertakan"; catatan penilaian ikut bila ada yang tampil.
   const leads: string[] = [];
@@ -54,6 +62,7 @@ export function buildPatientReport(intake: PatientIntake, report: Report, consul
     patientName: intake.name.trim() || 'Pasien',
     age: intake.age,
     consultantName,
+    consultantLabel,
     dateLabel: dateFormat.format(date),
     sections,
     disclaimer: `Laporan ini adalah panduan refleksi, bukan diagnosis medis, psikologis, maupun spiritual. Konsumsi herbal atau obat wajib didiskusikan dengan dokter. Dalam keadaan darurat hubungi ${EMERGENCY_NUMBER} atau datang ke fasilitas kesehatan terdekat.`,
@@ -66,7 +75,7 @@ export function reportToWhatsApp(data: PatientReportData): string {
     '*Laporan Konsultasi My Herbalis*',
     `Pasien: ${data.patientName} (${data.age} tahun)`,
     `Tanggal: ${data.dateLabel}`,
-    `Konsultan: ${data.consultantName}`,
+    `${data.consultantLabel}: ${data.consultantName}`,
   ];
   for (const section of data.sections) {
     lines.push('', `*${section.title}*`);

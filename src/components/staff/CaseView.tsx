@@ -12,7 +12,7 @@ import { computeAssessment, concerningTags, sanitizeTagSelections } from '@/lib/
 import { buildPatientReport } from '@/lib/patientReport';
 import { GENDER_LABELS, isGender } from '@/types/intake';
 import { assessRuqyah } from '@/lib/ruqyah';
-import { staffApi, staffErrorMessage, type ConsultationDetail, type Report, type StaffAccount } from '@/lib/staffApi';
+import { staffApi, staffErrorMessage, staffTitleLabel, type ConsultationDetail, type Report, type StaffAccount } from '@/lib/staffApi';
 import PatientPhotos from './PatientPhotos';
 import PatientReport from './PatientReport';
 import ReportShareActions from './ReportShareActions';
@@ -124,6 +124,7 @@ export default function CaseView({ id, account, onBack, onAuthError }: Props) {
     report,
     data.consultant.displayName ?? data.consultant.email,
     data.finalizedAt ? new Date(data.finalizedAt) : new Date(),
+    staffTitleLabel(data.consultant.title),
   );
 
   return (
@@ -136,7 +137,7 @@ export default function CaseView({ id, account, onBack, onAuthError }: Props) {
             {intake.age} tahun <StatusChip status={data.status} />
           </h1>
           <p className="text-sm text-stone-600">
-            Konsultan: {data.consultant.displayName ?? data.consultant.email} · Dibuka {formatDateTime(data.createdAt)}
+            {staffTitleLabel(data.consultant.title)}: {data.consultant.displayName ?? data.consultant.email} · Dibuka {formatDateTime(data.createdAt)}
             {data.finalizedAt && <> · Final {formatDateTime(data.finalizedAt)}</>}
           </p>
         </div>

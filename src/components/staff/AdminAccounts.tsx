@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Copy, Link2, Power, UserPlus } from 'lucide-react';
-import { staffApi, staffErrorMessage, type AccountRow, type StaffAccount } from '@/lib/staffApi';
+import { STAFF_TITLES, STAFF_TITLE_LABELS, staffApi, staffErrorMessage, staffTitleLabel, type AccountRow, type StaffAccount, type StaffTitle } from '@/lib/staffApi';
 import { Field, GlassCard, Notice, Spinner } from './ui';
 import { formatDateTime } from './format';
 
@@ -42,8 +42,11 @@ export default function AdminAccounts({ account, onAuthError }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-stone-900">Akun konsultan</h1>
-        <p className="mt-1 text-sm text-stone-600">Buat akun lalu kirim tautan undangan langsung ke konsultan (bukan lewat grup). Tautan berlaku 72 jam dan sekali pakai.</p>
+        <h1 className="text-2xl font-bold text-stone-900">Akun konsultan &amp; terapis</h1>
+        <p className="mt-1 text-sm text-stone-600">
+          Buat akun lalu kirim tautan undangan langsung ke orangnya (bukan lewat grup). Tautan berlaku 72 jam dan sekali pakai. Sebutan
+          Konsultan atau Terapis hanya mengubah label di halaman staf dan laporan pasien; hak aksesnya sama.
+        </p>
       </div>
 
       <NewConsultant
@@ -66,7 +69,7 @@ export default function AdminAccounts({ account, onAuthError }: Props) {
                 <tr>
                   <th className="pb-2 pr-3 font-semibold">Nama</th>
                   <th className="pb-2 pr-3 font-semibold">Email</th>
-                  <th className="pb-2 pr-3 font-semibold">Peran</th>
+                  <th className="pb-2 pr-3 font-semibold">Sebutan</th>
                   <th className="pb-2 pr-3 font-semibold">Status</th>
                   <th className="pb-2 font-semibold">Tindakan</th>
                 </tr>
@@ -76,7 +79,24 @@ export default function AdminAccounts({ account, onAuthError }: Props) {
                   <tr key={r.id}>
                     <td className="py-3 pr-3 font-medium text-stone-900">{r.displayName ?? '—'}</td>
                     <td className="py-3 pr-3 text-stone-700">{r.email}</td>
-                    <td className="py-3 pr-3">{r.role === 'admin' ? 'Admin' : 'Konsultan'}</td>
+                    <td className="py-3 pr-3">
+                      {r.role === 'admin' ? (
+                        'Admin'
+                      ) : (
+                        <select
+                          aria-label={`Sebutan ${r.displayName ?? r.email}`}
+                          value={r.title === 'terapis' ? 'terapis' : 'konsultan'}
+                          onChange={(e) => act(() => staffApi.setTitle(r.id, e.target.value as StaffTitle))}
+                          className="input-glass py-1.5"
+                        >
+                          {STAFF_TITLES.map((t) => (
+                            <option key={t} value={t}>
+                              {STAFF_TITLE_LABELS[t]}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </td>
                     <td className="py-3 pr-3">
                       {r.disabledAt ? (
                         <span className="chip bg-stone-100 text-stone-700 ring-stone-200">Nonaktif sejak {formatDateTime(r.disabledAt)}</span>
@@ -131,6 +151,7 @@ export default function AdminAccounts({ account, onAuthError }: Props) {
 function NewConsultant({ onCreated, onAuthError }: { onCreated: (email: string, invitePath: string) => void; onAuthError: (err: unknown) => void }) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
+  const [title, setTitle] = useState<StaffTitle>('konsultan');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -139,7 +160,7 @@ function NewConsultant({ onCreated, onAuthError }: { onCreated: (email: string, 
     setBusy(true);
     setError('');
     try {
-      const { invitePath } = await staffApi.createConsultant(email, name);
+      const { invitePath } = await staffApi.createConsultant(email, name, title);
       onCreated(email, invitePath);
       setEmail('');
       setName('');
@@ -152,8 +173,17 @@ function NewConsultant({ onCreated, onAuthError }: { onCreated: (email: string, 
   }
 
   return (
-    <GlassCard title="Tambah konsultan">
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <GlassCard title="Tambah konsultan / terapis">
+      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end">
+        <Field label="Sebutan">
+          <select value={title} onChange={(e) => setTitle(e.target.value as StaffTitle)} className="input-glass">
+            {STAFF_TITLES.map((t) => (
+              <option key={t} value={t}>
+                {staffTitleLabel(t)}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field label="Nama tampilan">
           <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ustadzah Aminah" className="input-glass" />
         </Field>
@@ -178,7 +208,7 @@ function InviteBox({ email, url, onClose }: { email: string; url: string; onClos
   return (
     <div className="glass border-teal-200 bg-teal-50/70 p-5">
       <p className="text-sm font-semibold text-teal-900">Tautan undangan untuk {email}</p>
-      <p className="mt-1 text-xs text-teal-900/80">Tautan ini hanya ditampilkan sekarang. Kirim langsung ke konsultan; siapa pun yang memegangnya bisa membuat kata sandi akun ini.</p>
+      <p className="mt-1 text-xs text-teal-900/80">Tautan ini hanya ditampilkan sekarang. Kirim langsung ke orangnya; siapa pun yang memegangnya bisa membuat kata sandi akun ini.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <input readOnly value={url} onFocus={(e) => e.target.select()} className="input-glass flex-1 font-mono text-xs" aria-label="Tautan undangan" />
         <button

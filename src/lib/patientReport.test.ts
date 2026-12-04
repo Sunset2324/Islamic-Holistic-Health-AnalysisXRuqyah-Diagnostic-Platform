@@ -73,6 +73,16 @@ describe('laporan untuk pasien', () => {
     expect(wa).toContain('\n\n*Saran dari konsultan*\n1. Tidur sebelum 22.00\n2. Dzikir pagi petang');
   });
 
+  it('sebutan Terapis: kepala laporan & judul saran ikut berubah; bawaan Konsultan', () => {
+    const t = buildPatientReport(intake, report(), 'Ustadz Hasan', date, 'Terapis');
+    expect(t.sections[0]!.title).toBe('Saran dari terapis');
+    expect(reportToWhatsApp(t)).toContain('\nTerapis: Ustadz Hasan\n');
+    expect(reportToWhatsApp(t)).not.toContain('Konsultan:');
+    const k = buildPatientReport(intake, report(), 'Ustadzah Aminah', date);
+    expect(k.sections[0]!.title).toBe('Saran dari konsultan');
+    expect(reportToWhatsApp(k)).toContain('\nKonsultan: Ustadzah Aminah\n');
+  });
+
   it('nama file PDF aman', () => {
     const data = buildPatientReport({ ...intake, name: 'a/b:c*?' }, report(), 'X', date);
     expect(reportFileName(data)).toBe('Laporan My Herbalis - abc.pdf');

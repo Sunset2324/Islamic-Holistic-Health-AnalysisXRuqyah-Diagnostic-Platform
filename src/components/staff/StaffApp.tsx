@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ClipboardList, LogOut, ScrollText, ShieldCheck, Users } from 'lucide-react';
-import { setStaffGate, staffApi, StaffApiError, staffGateFromPath, type StaffAccount } from '@/lib/staffApi';
+import { setStaffGate, staffApi, StaffApiError, staffGateFromPath, staffTitleLabel, type StaffAccount } from '@/lib/staffApi';
 import AdminAccounts from './AdminAccounts';
 import AdminAudit from './AdminAudit';
 import CaseView from './CaseView';
@@ -91,7 +91,7 @@ export default function StaffApp() {
     { id: 'consultations', label: account?.role === 'admin' ? 'Semua konsultasi' : 'Pasien saya', icon: ClipboardList },
     ...(account?.role === 'admin'
       ? [
-          { id: 'accounts' as const, label: 'Akun konsultan', icon: Users },
+          { id: 'accounts' as const, label: 'Akun staf', icon: Users },
           { id: 'audit' as const, label: 'Log audit', icon: ScrollText },
         ]
       : []),
@@ -107,7 +107,7 @@ export default function StaffApp() {
             </span>
             <div className="leading-tight">
               <p className="text-sm font-bold text-stone-900">My Herbalis</p>
-              <p className="text-xs text-stone-500">{account?.role === 'admin' ? 'Admin' : 'Konsultan'}</p>
+              <p className="text-xs text-stone-500">{account?.role === 'admin' ? 'Admin' : staffTitleLabel(account?.title)}</p>
             </div>
           </div>
           {account && (

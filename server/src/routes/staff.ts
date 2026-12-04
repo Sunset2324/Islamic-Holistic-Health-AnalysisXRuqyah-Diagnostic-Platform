@@ -17,6 +17,7 @@ import {
   sessionAccount,
   staffGate,
   toStaff,
+  STAFF_TITLES,
   verifyPassword,
   type StaffAccount,
 } from '../auth.js';
@@ -93,12 +94,13 @@ interface ConsultationRow extends RowDataPacket {
   finalized_at: Date | null;
   consultant_email: string;
   consultant_name: string | null;
+  consultant_title: 'konsultan' | 'terapis' | null;
   patient_name_enc: Buffer;
   patient_key_version: number;
 }
 
 const CONSULTATION_SELECT = `
-  SELECT c.*, a.email AS consultant_email, a.display_name AS consultant_name,
+  SELECT c.*, a.email AS consultant_email, a.display_name AS consultant_name, a.staff_title AS consultant_title,
          p.display_name_enc AS patient_name_enc, p.key_version AS patient_key_version
     FROM consultations c
     JOIN accounts a ON a.id = c.consultant_id
@@ -140,7 +142,12 @@ const reportSchema = z.strictObject({
 const loginSchema = z.strictObject({ email: emailSchema, password: z.string().min(1).max(256) });
 const setPasswordSchema = z.strictObject({ token: z.string().min(1).max(512), password: passwordSchema });
 const accessCodeSchema = z.strictObject({ code: z.string().max(32) });
-const newAccountSchema = z.strictObject({ email: emailSchema, displayName: z.string().trim().min(1).max(100) });
+const newAccountSchema = z.strictObject({
+  email: emailSchema,
+  displayName: z.string().trim().min(1).max(100),
+  title: z.enum(STAFF_TITLES).default('konsultan'),
+});
+const titleSchema = z.strictObject({ title: z.enum(STAFF_TITLES) });
 
 const CODE_MAX_FAILS = 5;
 const CODE_LOCK_MINUTES = 15;
@@ -365,7 +372,7 @@ export function registerStaffRoutes(app: FastifyInstance, { db, config }: Deps):
         id: r.id,
         patientName: patientName(r),
         status: r.status,
-        consultant: { id: r.consultant_id, email: r.consultant_email, displayName: r.consultant_name },
+        consultant: { id: r.consultant_id, email: r.consultant_email, displayName: r.consultant_name, title: r.consultant_title ?? 'konsultan' },
         createdAt: r.created_at,
         updatedAt: r.updated_at,
         finalizedAt: r.finalized_at,
@@ -385,7 +392,7 @@ export function registerStaffRoutes(app: FastifyInstance, { db, config }: Deps):
       id: row.id,
       status: row.status,
       readOnly: row.status === 'final' || row.consultant_id !== staff.id,
-      consultant: { id: row.consultant_id, email: row.consultant_email, displayName: row.consultant_name },
+      consultant: { id: row.consultant_id, email: row.consultant_email, displayName: row.consultant_name, title: row.consultant_title ?? 'konsultan' },
       patientName: patientName(row) ?? '',
       intake: open(keyRing, ctx(id, 'snapshot_intake_enc'), kv, row.snapshot_intake_enc),
       answers: open(keyRing, ctx(id, 'snapshot_answers_enc'), kv, row.snapshot_answers_enc),
@@ -514,6 +521,7 @@ export function registerStaffRoutes(app: FastifyInstance, { db, config }: Deps):
     email: string;
     role: string;
     display_name: string | null;
+    staff_title: 'konsultan' | 'terapis' | null;
     created_at: Date;
     disabled_at: Date | null;
     has_password: number;
@@ -521,7 +529,7 @@ export function registerStaffRoutes(app: FastifyInstance, { db, config }: Deps):
 
   app.get('/api/admin/accounts', { preHandler: adminOnly }, async () => {
     const [rows] = await db.execute<AccountListRow[]>(
-      `SELECT id, email, role, display_name, created_at, disabled_at, password_hash IS NOT NULL AS has_password
+      `SELECT id, email, role, display_name, staff_title, created_at, disabled_at, password_hash IS NOT NULL AS has_password
          FROM accounts WHERE role IN ('consultant', 'admin') ORDER BY role, email`,
     );
     return {
@@ -530,6 +538,7 @@ export function registerStaffRoutes(app: FastifyInstance, { db, config }: Deps):
         email: r.email,
         role: r.role,
         displayName: r.display_name,
+        title: r.staff_title ?? 'konsultan',
         createdAt: r.created_at,
         disabledAt: r.disabled_at,
         hasPassword: !!r.has_password,
@@ -539,15 +548,20 @@ export function registerStaffRoutes(app: FastifyInstance, { db, config }: Deps):
 
   app.post('/api/admin/accounts', { preHandler: adminOnly, config: { rateLimit: { max: 30, timeWindow: '1 hour' } } }, async (req, reply) => {
     const staff = req.staff as StaffAccount;
-    const { email, displayName } = newAccountSchema.parse(req.body);
+    const { email, displayName, title } = newAccountSchema.parse(req.body);
     const id = randomUUID();
     try {
-      await db.execute("INSERT INTO accounts (id, email, role, display_name) VALUES (?, ?, 'consultant', ?)", [id, email, displayName]);
+      await db.execute("INSERT INTO accounts (id, email, role, display_name, staff_title) VALUES (?, ?, 'consultant', ?, ?)", [
+        id,
+        email,
+        displayName,
+        title,
+      ]);
     } catch (err) {
       if ((err as { code?: string }).code === 'ER_DUP_ENTRY') return reply.code(409).send({ error: 'email_taken' });
       throw err;
     }
-    await audit(db, staff, 'create', 'accounts', id, { role: 'consultant' });
+    await audit(db, staff, 'create', 'accounts', id, { role: 'consultant', title });
     return reply.code(201).send({ id, invitePath: invitePath(pepper, inviteToken(pepper, { id, password_hash: null })) });
   });
 
@@ -559,6 +573,17 @@ export function registerStaffRoutes(app: FastifyInstance, { db, config }: Deps):
     if (!row || row.role !== 'consultant') return reply.code(404).send({ error: 'not_found' });
     await audit(db, staff, 'invite', 'accounts', id);
     return { invitePath: invitePath(pepper, inviteToken(pepper, row)) };
+  });
+
+  /** Ganti sebutan (Konsultan/Terapis) akun konsultan. Hak akses tidak berubah. */
+  app.put('/api/admin/accounts/:id/title', { preHandler: adminOnly }, async (req, reply) => {
+    const staff = req.staff as StaffAccount;
+    const { id } = idParamSchema.parse(req.params);
+    const { title } = titleSchema.parse(req.body);
+    const [res] = await db.execute<ResultSetHeader>("UPDATE accounts SET staff_title = ? WHERE id = ? AND role = 'consultant'", [title, id]);
+    if (res.affectedRows === 0) return reply.code(404).send({ error: 'not_found' });
+    await audit(db, staff, 'update', 'accounts', id, { title });
+    return reply.code(204).send();
   });
 
   for (const action of ['disable', 'enable'] as const) {

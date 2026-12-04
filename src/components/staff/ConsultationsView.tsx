@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ChevronRight, KeyRound, RefreshCw, ScanLine, Search } from 'lucide-react';
-import { staffApi, staffErrorMessage, type ConsultationSummary, type StaffAccount } from '@/lib/staffApi';
+import { staffApi, staffErrorMessage, staffTitleLabel, type ConsultationSummary, type StaffAccount } from '@/lib/staffApi';
 import { GlassCard, Notice, Spinner, StatTile, StatusChip } from './ui';
 import { formatDateTime } from './format';
 import QrScanner from './QrScanner';
@@ -41,7 +41,7 @@ export default function ConsultationsView({ account, onOpen, onAuthError }: Prop
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-stone-900">{isAdmin ? 'Semua konsultasi' : `Assalamu'alaikum, ${account.displayName ?? 'Konsultan'}`}</h1>
+        <h1 className="text-2xl font-bold text-stone-900">{isAdmin ? 'Semua konsultasi' : `Assalamu'alaikum, ${account.displayName ?? staffTitleLabel(account.title)}`}</h1>
         <p className="mt-1 text-sm text-stone-600">
           {isAdmin ? 'Mode admin: baca saja. Setiap laporan yang Anda buka tercatat di log audit.' : 'Terima pasien dengan kode 8 karakter yang mereka tunjukkan.'}
         </p>

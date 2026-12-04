@@ -294,6 +294,35 @@ run('akun staf: konsultan & admin (MariaDB sungguhan)', () => {
     expect((await app.inject({ method: 'POST', url: '/api/submissions', payload: sampleBody(), remoteAddress: nextIp() })).statusCode).toBe(201);
   });
 
+  it('sebutan Konsultan/Terapis: bawaan konsultan, bisa dipilih saat dibuat & diubah admin, hak akses sama', async () => {
+    const admin = await newAdmin();
+    const c = await newConsultant(admin.cookie);
+    expect((await req('GET', '/api/auth/me', c.cookie)).json().account.title).toBe('konsultan');
+
+    const email = `terapis-${uniq()}@contoh.id`;
+    const created = await req('POST', '/api/admin/accounts', admin.cookie, { email, displayName: 'Ustadz Terapis', title: 'terapis' });
+    expect(created.statusCode).toBe(201);
+    const set = await req('POST', '/api/auth/set-password', undefined, { token: tokenOf(created.json().invitePath), password: 'terapis-password-123' });
+    const tCookie = cookieFrom(set);
+    expect((await req('GET', '/api/auth/me', tCookie)).json().account).toMatchObject({ role: 'consultant', title: 'terapis' });
+    expect((await req('POST', '/api/admin/accounts', admin.cookie, { email: `x-${uniq()}@contoh.id`, displayName: 'X', title: 'dokter' })).statusCode).toBe(400);
+
+    // Terapis bisa menerima kode seperti konsultan; detail kasus membawa sebutannya.
+    const { consultationId } = (await req('POST', '/api/staff/access-code', tCookie, { code: (await patientCode()).code })).json();
+    expect((await req('GET', `/api/staff/consultations/${consultationId}`, tCookie)).json().consultant.title).toBe('terapis');
+
+    // Admin mengubah sebutan; konsultan biasa tidak boleh; nilai asing ditolak; admin lain bukan sasaran.
+    const id = created.json().id as string;
+    expect((await req('PUT', `/api/admin/accounts/${id}/title`, admin.cookie, { title: 'konsultan' })).statusCode).toBe(204);
+    expect((await req('GET', `/api/staff/consultations/${consultationId}`, tCookie)).json().consultant.title).toBe('konsultan');
+    expect((await req('PUT', `/api/admin/accounts/${id}/title`, c.cookie, { title: 'terapis' })).statusCode).toBe(403);
+    expect((await req('PUT', `/api/admin/accounts/${id}/title`, admin.cookie, { title: 'ustadz' })).statusCode).toBe(400);
+    expect((await req('PUT', `/api/admin/accounts/${admin.id}/title`, admin.cookie, { title: 'terapis' })).statusCode).toBe(404);
+    const list = (await req('GET', '/api/admin/accounts', admin.cookie)).json().accounts as { id: string; title: string }[];
+    expect(list.find((a) => a.id === id)?.title).toBe('konsultan');
+    expect(list.find((a) => a.id === c.id)?.title).toBe('konsultan');
+  });
+
   it('email ganda ditolak 409', async () => {
     const admin = await newAdmin();
     const email = `dup-${uniq()}@contoh.id`;

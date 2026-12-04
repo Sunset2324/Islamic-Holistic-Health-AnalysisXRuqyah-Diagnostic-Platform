@@ -16,12 +16,16 @@ import type { Db } from './db.js';
  */
 
 export type Role = 'consultant' | 'admin';
+/** Sebutan yang tampil (label saja, bukan hak akses). */
+export const STAFF_TITLES = ['konsultan', 'terapis'] as const;
+export type StaffTitle = (typeof STAFF_TITLES)[number];
 
 export interface StaffAccount {
   id: string;
   email: string;
   role: Role;
   displayName: string | null;
+  title: StaffTitle;
 }
 
 interface AccountRow extends RowDataPacket {
@@ -29,6 +33,7 @@ interface AccountRow extends RowDataPacket {
   email: string;
   role: 'patient' | Role;
   display_name: string | null;
+  staff_title: StaffTitle | null;
   password_hash: string | null;
   disabled_at: Date | null;
 }
@@ -113,7 +118,7 @@ export function readCookie(req: FastifyRequest, name: string): string | null {
 
 export async function loadAccountRow(db: Db, where: 'id' | 'email', value: string): Promise<AccountRow | null> {
   const [rows] = await db.execute<AccountRow[]>(
-    `SELECT id, email, role, display_name, password_hash, disabled_at FROM accounts WHERE ${where === 'id' ? 'id' : 'email'} = ?`,
+    `SELECT id, email, role, display_name, staff_title, password_hash, disabled_at FROM accounts WHERE ${where === 'id' ? 'id' : 'email'} = ?`,
     [value],
   );
   return rows[0] ?? null;
@@ -121,7 +126,7 @@ export async function loadAccountRow(db: Db, where: 'id' | 'email', value: strin
 
 export function toStaff(row: AccountRow): StaffAccount | null {
   if (row.role !== 'consultant' && row.role !== 'admin') return null;
-  return { id: row.id, email: row.email, role: row.role, displayName: row.display_name };
+  return { id: row.id, email: row.email, role: row.role, displayName: row.display_name, title: row.staff_title ?? 'konsultan' };
 }
 
 /** Akun staf dari cookie sesi, atau null. Diperiksa ulang ke database pada SETIAP permintaan. */

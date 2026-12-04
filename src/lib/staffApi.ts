@@ -7,18 +7,26 @@ import type { PatientIntake } from '@/types/intake';
  */
 
 export type Role = 'consultant' | 'admin';
+/** Sebutan yang tampil (label saja; hak akses tetap dari role). */
+export const STAFF_TITLES = ['konsultan', 'terapis'] as const;
+export type StaffTitle = (typeof STAFF_TITLES)[number];
+export const STAFF_TITLE_LABELS: Record<StaffTitle, string> = { konsultan: 'Konsultan', terapis: 'Terapis' };
+/** Label sebutan; nilai tak dikenal/kosong (data lama) dianggap Konsultan. */
+export const staffTitleLabel = (title: StaffTitle | null | undefined) => STAFF_TITLE_LABELS[title === 'terapis' ? 'terapis' : 'konsultan'];
+
 export interface StaffAccount {
   id: string;
   email: string;
   role: Role;
   displayName: string | null;
+  title: StaffTitle;
 }
 export interface ConsultationSummary {
   id: string;
   /** null = data tidak bisa didekripsi di server (mis. kunci enkripsi lama tidak tersedia). */
   patientName: string | null;
   status: 'draft' | 'final';
-  consultant: { id: string; email: string; displayName: string | null };
+  consultant: { id: string; email: string; displayName: string | null; title: StaffTitle };
   createdAt: string;
   updatedAt: string;
   finalizedAt: string | null;
@@ -143,7 +151,9 @@ export const staffApi = {
   image: fetchImage,
 
   accounts: () => call<{ accounts: AccountRow[] }>('GET', '/admin/accounts'),
-  createConsultant: (email: string, displayName: string) => call<{ id: string; invitePath: string }>('POST', '/admin/accounts', { email, displayName }),
+  createConsultant: (email: string, displayName: string, title: StaffTitle) =>
+    call<{ id: string; invitePath: string }>('POST', '/admin/accounts', { email, displayName, title }),
+  setTitle: (id: string, title: StaffTitle) => call<void>('PUT', `/admin/accounts/${id}/title`, { title }),
   reinvite: (id: string) => call<{ invitePath: string }>('POST', `/admin/accounts/${id}/invite`, {}),
   setDisabled: (id: string, disabled: boolean) => call<void>('POST', `/admin/accounts/${id}/${disabled ? 'disable' : 'enable'}`, {}),
   audit: () => call<{ entries: AuditEntry[] }>('GET', '/admin/audit'),
