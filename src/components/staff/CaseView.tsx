@@ -166,6 +166,8 @@ export default function CaseView({ id, account, onBack, onAuthError }: Props) {
         <div className="min-w-0 space-y-6">
           <GlassCard title="Keluhan dan data pasien">
             <dl className="space-y-2 text-sm">
+              <Row label="Email" value={intake.email ?? ''} />
+              <Row label="Nomor telepon" value={intake.phone ?? ''} />
               <Row label="Keluhan utama" value={intake.mainComplaint} />
               <Row label="Durasi" value={intake.complaintDuration} />
               <Row label="Frekuensi" value={intake.complaintFrequency} />

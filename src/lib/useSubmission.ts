@@ -41,6 +41,8 @@ export function useSubmission() {
   const restored = useRef<StoredSubmission | null>(null);
   const savedRef = useRef(saved);
   savedRef.current = saved;
+  /** Naik setiap pengisian berganti; jawaban server untuk pengisian sebelumnya diabaikan. */
+  const session = useRef(0);
 
   // Periksa data tersimpan sekali saat aplikasi dibuka.
   useEffect(() => {
@@ -78,6 +80,12 @@ export function useSubmission() {
   const takeRestored = useCallback((): StoredSubmission | null => {
     const data = restored.current;
     if (data) {
+      // Kembali ke data lama: pasang lagi tokennya (bisa sudah dilepas oleh startNew).
+      session.current += 1;
+      const stored = loadSaved();
+      savedRef.current = stored;
+      setSaved(stored);
+      setCode(null);
       setStatus(
         data.status === 'draft'
           ? { kind: 'saved', expiresAt: data.expiresAt, rememberedOnDevice: true }
@@ -87,9 +95,24 @@ export function useSubmission() {
     return data;
   }, []);
 
+  /**
+   * Mulai pengisian baru. Data sebelumnya TIDAK boleh ikut ditimpa atau dihapus, walau namanya sama: token lama
+   * dilepas dari memori sehingga penyimpanan berikutnya membuat data baru. Token di perangkat baru diganti
+   * setelah data baru benar-benar tersimpan.
+   */
+  const startNew = useCallback(() => {
+    session.current += 1;
+    savedRef.current = null;
+    setSaved(null);
+    setCode(null);
+    setCodeError(null);
+    setStatus({ kind: 'idle' });
+  }, []);
+
   const save = useCallback(
     async (build: () => SubmissionPayload, options: { asNew?: boolean } = {}) => {
       setStatus({ kind: 'saving' });
+      const mine = session.current;
       try {
         const payload = build();
         const current = options.asNew ? null : savedRef.current;
@@ -100,13 +123,19 @@ export function useSubmission() {
         }
         if (current) {
           await updateSubmission(current.id, current.editToken, payload);
+          if (mine !== session.current) return;
           setStatus({ kind: 'saved', expiresAt: current.expiresAt, rememberedOnDevice: true });
         } else {
           const created = await createSubmission(payload);
+          if (mine !== session.current) return;
           const ok = remember({ id: created.id, editToken: created.editToken, expiresAt: created.expiresAt });
           setStatus({ kind: 'saved', expiresAt: created.expiresAt, rememberedOnDevice: ok });
         }
+        // Salinan yang dimuat saat aplikasi dibuka sudah usang; jangan ditawarkan lagi di halaman awal.
+        restored.current = null;
+        setRestore({ kind: 'none' });
       } catch (err) {
+        if (mine !== session.current) return;
         const kind = err instanceof ApiError ? err.kind : 'server';
         setStatus(kind === 'not_found' ? { kind: 'blocked' } : { kind: 'error', error: kind });
       }
@@ -120,11 +149,14 @@ export function useSubmission() {
     if (!current) return null;
     setCodeBusy(true);
     setCodeError(null);
+    const mine = session.current;
     try {
       const issued = await issueAccessCode(current.id, current.editToken);
+      if (mine !== session.current) return null;
       setCode(issued);
       return issued.code;
     } catch (err) {
+      if (mine !== session.current) return null;
       const kind = err instanceof ApiError ? err.kind : 'server';
       if (kind === 'not_found') setStatus({ kind: 'blocked' });
       else setCodeError(kind);
@@ -156,7 +188,7 @@ export function useSubmission() {
     return true;
   }, []);
 
-  return { saved, restore, status, code, codeError, codeBusy, save, requestCode, remove, takeRestored };
+  return { saved, restore, status, code, codeError, codeBusy, startNew, save, requestCode, remove, takeRestored };
 }
 
 export type SubmissionApi = ReturnType<typeof useSubmission>;

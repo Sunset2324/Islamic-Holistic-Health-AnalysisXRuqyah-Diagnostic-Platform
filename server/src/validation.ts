@@ -18,12 +18,18 @@ export const intakeSchema = z.strictObject({
   name: z.string().trim().min(1).max(60),
   gender: z.enum(GENDERS),
   age: z.number().int().min(0).max(120),
+  // Opsional saat MEMBACA data lama; wajib untuk isian baru (lihat newIntakeSchema).
+  email: z.string().max(254).regex(/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/).optional(),
+  phone: z.string().regex(/^\+?\d{9,15}$/).optional(),
   mainComplaint: text(1000),
   complaintDuration: text(200),
   complaintFrequency: text(200),
   complaintImpact: text(200),
   medicalHistory: text(500),
 });
+
+/** Isian yang dikirim pasien (buat/ubah): email dan nomor telepon wajib. */
+export const newIntakeSchema = intakeSchema.required({ email: true, phone: true });
 
 const score = z.union([z.number().int().min(1).max(5), z.null()]);
 export const answersSchema = z.strictObject(
@@ -39,7 +45,7 @@ export const tagSelectionsSchema = z.strictObject(
 const version = z.string().regex(/^[A-Za-z0-9 ._-]{1,40}$/);
 
 export const submissionBodySchema = z.strictObject({
-  intake: intakeSchema,
+  intake: newIntakeSchema,
   answers: answersSchema,
   tagSelections: tagSelectionsSchema,
   questionnaireVersion: version,

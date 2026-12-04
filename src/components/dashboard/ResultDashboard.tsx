@@ -2,6 +2,7 @@ import { ClipboardList, RotateCcw } from 'lucide-react';
 import ConditionDetail from '@/components/dashboard/ConditionDetail';
 import HeatColdBalanceCard from '@/components/dashboard/HeatColdBalanceCard';
 import ConsultationAdviceCard from '@/components/dashboard/ConsultationAdviceCard';
+import PatientDataCard from '@/components/dashboard/PatientDataCard';
 import PillarBars from '@/components/dashboard/PillarBars';
 import RuqyahAlertCard from '@/components/dashboard/RuqyahAlertCard';
 import ScoreRing from '@/components/dashboard/ScoreRing';
@@ -21,6 +22,8 @@ interface ResultDashboardProps {
   tagSelections: TagSelections;
   assessmentDate: Date;
   onRestart: () => void;
+  /** Kembali ke form data diri. */
+  onEditData: () => void;
   /** Kembali mengisi indikator tertentu (indeks 0-11). */
   onCompleteAnswers: (indicatorIndex: number) => void;
   /** Penyimpanan ke server (opsional; tanpa ini halaman bekerja sepenuhnya di perangkat). */
@@ -37,6 +40,7 @@ export default function ResultDashboard({
   tagSelections,
   assessmentDate,
   onRestart,
+  onEditData,
   onCompleteAnswers,
   submissionPanel,
 }: ResultDashboardProps) {
@@ -86,6 +90,8 @@ export default function ResultDashboard({
 
         {/* Kode konsultasi tepat di bawah sapaan agar terlihat di layar pertama (blueprint bagian 11). */}
         {submissionPanel}
+
+        <PatientDataCard patient={patient} assessment={assessment} answers={answers} assessmentDate={assessmentDate} onEdit={onEditData} />
 
         <div className="animate-fade-up" style={{ animationDelay: '60ms' }}>
           <ConsultationAdviceCard assessment={assessment} concerning={concerning} />

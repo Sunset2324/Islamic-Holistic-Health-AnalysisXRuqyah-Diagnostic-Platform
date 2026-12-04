@@ -7,6 +7,8 @@ const intake: PatientIntake = {
   name: 'Fulanah',
   gender: 'perempuan',
   age: 31,
+  email: 'budi@contoh.test',
+  phone: '081234567890',
   mainComplaint: 'Sulit tidur',
   complaintDuration: '',
   complaintFrequency: '',

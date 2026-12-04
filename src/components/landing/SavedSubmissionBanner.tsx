@@ -38,6 +38,10 @@ export default function SavedSubmissionBanner({ restore, onOpen }: SavedSubmissi
             : `Anda punya jawaban tersimpan${restore.daysLeft !== null ? ` (sisa ${restore.daysLeft} hari untuk mengubahnya)` : ''}.`}
         </span>
       </p>
+      <p className="text-xs leading-[1.5] text-mint-900">
+        Memulai analisis baru tidak menghapus data ini. Namun setelah data baru tersimpan, perangkat ini hanya mengingat
+        data yang baru.
+      </p>
       <button type="button" onClick={onOpen} className="rounded-lg bg-mint-700 px-4 py-2 text-xs font-semibold text-white hover:bg-mint-800">
         Lihat hasil tersimpan
       </button>

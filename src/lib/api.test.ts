@@ -21,6 +21,8 @@ const patient: PatientIntake = {
   name: 'Budi',
   gender: 'laki-laki',
   age: 30,
+  email: 'budi@contoh.test',
+  phone: '081234567890',
   mainComplaint: 'Sulit tidur',
   complaintDuration: '3 bulan',
   complaintFrequency: '',
@@ -131,7 +133,7 @@ describe('buildPayload sesuai skema server', () => {
     expect(payload.questionnaireVersion).toBe(QUESTIONNAIRE_VERSION);
     expect(payload.algorithmVersion).toBe(ALGORITHM_VERSION);
     expect(Object.keys(payload.intake).sort()).toEqual(
-      ['age', 'complaintDuration', 'complaintFrequency', 'complaintImpact', 'gender', 'mainComplaint', 'medicalHistory', 'name'],
+      ['age', 'complaintDuration', 'complaintFrequency', 'complaintImpact', 'email', 'gender', 'mainComplaint', 'medicalHistory', 'name', 'phone'],
     );
   });
   it('nama kosong/spasi atau jenis kelamin kosong/tidak sah ditolak sebelum dikirim', () => {

@@ -13,7 +13,7 @@ import { buildPayload } from '@/lib/api';
 import { useSubmission } from '@/lib/useSubmission';
 import { computeAssessment, sanitizeTagSelections, type Answers, type TagSelection, type TagSelections } from '@/lib/Hhs';
 import { assessRuqyah } from '@/lib/ruqyah';
-import type { PatientIntake } from '@/types/intake';
+import { hasContact, type PatientIntake } from '@/types/intake';
 
 type Step = 'landing' | 'intake' | 'questionnaire' | 'loading' | 'dashboard';
 
@@ -51,7 +51,7 @@ function App() {
     setTagSelections((current) => ({ ...current, [id]: selection }));
   }, []);
 
-  const { save: saveSubmission, takeRestored } = submission;
+  const { save: saveSubmission, takeRestored, startNew } = submission;
 
   // Simpan ke server setelah analisis selesai. Gagal menyimpan tidak menghalangi hasil sementara tampil.
   const saveCurrent = useCallback(
@@ -78,13 +78,24 @@ function App() {
     setStep('dashboard');
   }
 
-  function handleRestart() {
+  function resetForm() {
     setPatient(null);
     setAnswers({});
     setTagSelections({});
     setStartIndex(0);
     setAssessmentDate(null);
+  }
+
+  function handleRestart() {
+    resetForm();
     setStep('landing');
+  }
+
+  // Dari halaman awal selalu pengisian baru: data tersimpan sebelumnya tidak ditimpa.
+  function handleStartNew() {
+    resetForm();
+    startNew();
+    setStep('intake');
   }
 
   if (isStaff) return <StaffApp />;
@@ -127,6 +138,7 @@ function App() {
         tagSelections={tagSelections}
         assessmentDate={assessmentDate}
         onRestart={handleRestart}
+        onEditData={() => setStep('intake')}
         submissionPanel={
           <SubmissionPanel
             submission={submission}
@@ -137,14 +149,15 @@ function App() {
         }
         onCompleteAnswers={(indicatorIndex) => {
           setStartIndex(indicatorIndex);
-          setStep('questionnaire');
+          // Data lama tanpa email/telepon harus dilengkapi dulu agar bisa disimpan.
+          setStep(hasContact(patient) ? 'questionnaire' : 'intake');
         }}
       />
     );
   } else {
     screen = (
       <LandingPage
-        onStart={() => setStep('intake')}
+        onStart={handleStartNew}
         banner={<SavedSubmissionBanner restore={submission.restore} onOpen={handleOpenSaved} />}
       />
     );

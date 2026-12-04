@@ -8,6 +8,11 @@ Status: ✅ sudah ada di repo · 🔜 belum dibuat (jadi syarat saat backend dib
 3. Simpan sesedikit mungkin, selama mungkin seperlunya (hapus otomatis 7 hari untuk respons yang tidak jadi konsultasi).
 4. Rahasia (kunci, token, URL database) hanya di `.env`/secret manager, tidak pernah di repo atau chat.
 
+## Email dan nomor telepon pasien
+- Wajib untuk isian baru; disimpan terenkripsi di dalam `intake` (tidak di localStorage) dan ikut tampil bagi konsultan saat konsultasi. Data lama tanpa keduanya tetap bisa dibaca.
+- Salinan hasil ke email pasien memakai `mailto:` (dikirim dari aplikasi email pasien, bukan dari server). Isinya hanya nama, skor, pilar, dan indikator yang perlu perhatian; tanpa keluhan, riwayat medis, catatan, atau kode konsultasi.
+- Setiap pengisian baru dari halaman awal membuat data baru; data sebelumnya di perangkat yang sama tidak ditimpa.
+
 ## Unggahan gambar (foto lidah)
 ✅ `sanitizeImage(buffer)` — diuji 15 kasus, termasuk mutasi (pembersihan dimatikan → tes gagal):
 - Nama file dan Content-Type klien diabaikan sepenuhnya.

@@ -33,3 +33,19 @@ describe('validasi intake: nama dan jenis kelamin wajib', () => {
     expect([...GENDERS]).toEqual([...FRONTEND_GENDERS]);
   });
 });
+
+describe('validasi intake: email dan nomor telepon', () => {
+  it.each(['email', 'phone'] as const)('%s wajib untuk isian baru, tetapi data lama tetap terbaca', (field) => {
+    const old = { ...intake, [field]: undefined };
+    expect(submissionBodySchema.safeParse(sampleBody({ intake: old as never })).success).toBe(false);
+    expect(intakeSchema.safeParse(old).success).toBe(true);
+  });
+
+  it.each(['', 'tanpa-at', 'a@b', 'a@b.com?cc=x@y.com', 'a b@c.com'])('email tidak sah ditolak: %j', (email) => {
+    expect(intakeSchema.safeParse({ ...intake, email }).success).toBe(false);
+  });
+
+  it.each(['', '12345', '0812-3456-789', 'nomorku', '1'.repeat(16)])('telepon tidak sah ditolak: %j', (phone) => {
+    expect(intakeSchema.safeParse({ ...intake, phone }).success).toBe(false);
+  });
+});

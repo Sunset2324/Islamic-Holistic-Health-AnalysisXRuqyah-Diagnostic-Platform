@@ -18,6 +18,8 @@ export function sampleBody(overrides: Partial<SubmissionBody> = {}): SubmissionB
       name: 'Rahasia Nama Pasien',
       gender: 'perempuan',
       age: 34,
+      email: 'pasien-rahasia@contoh.test',
+      phone: '+6281234567890',
       mainComplaint: 'Keluhan-pribadi-unik-12345',
       complaintDuration: '3 bulan',
       complaintFrequency: 'Setiap malam',

@@ -1,7 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, CalendarClock, Check, HeartHandshake } from 'lucide-react';
 import { ASSESSMENT_PERIOD_LABEL, COMPLAINT_DETAIL_MAX_LENGTH, COMPLAINT_MAX_LENGTH, COMPLAINT_REQUIRED } from '@/config';
-import { GENDERS, GENDER_LABELS, isGender, type Gender, type PatientIntake } from '@/types/intake';
+import {
+  EMAIL_MAX_LENGTH,
+  GENDERS,
+  GENDER_LABELS,
+  isEmail,
+  isGender,
+  isPhone,
+  normalizePhone,
+  type Gender,
+  type PatientIntake,
+} from '@/types/intake';
 
 interface PatientIntakeFormProps {
   initial: PatientIntake | null;
@@ -13,6 +23,8 @@ interface FormErrors {
   name?: string;
   gender?: string;
   age?: string;
+  email?: string;
+  phone?: string;
   mainComplaint?: string;
 }
 
@@ -27,6 +39,8 @@ export default function PatientIntakeForm({ initial, onSubmit, onBack }: Patient
   const initialGender: unknown = initial?.gender;
   const [gender, setGender] = useState<Gender | ''>(isGender(initialGender) ? initialGender : '');
   const [age, setAge] = useState(initial ? String(initial.age) : '');
+  const [email, setEmail] = useState(initial?.email ?? '');
+  const [phone, setPhone] = useState(initial?.phone ?? '');
   const [mainComplaint, setMainComplaint] = useState(initial?.mainComplaint ?? '');
   const [complaintDuration, setComplaintDuration] = useState(initial?.complaintDuration ?? '');
   const [complaintFrequency, setComplaintFrequency] = useState(initial?.complaintFrequency ?? '');
@@ -44,6 +58,8 @@ export default function PatientIntakeForm({ initial, onSubmit, onBack }: Patient
     if (!age || !Number.isInteger(parsedAge) || parsedAge < MIN_AGE || parsedAge > MAX_AGE) {
       nextErrors.age = `Masukkan usia antara ${MIN_AGE} dan ${MAX_AGE} tahun.`;
     }
+    if (!isEmail(email.trim())) nextErrors.email = 'Masukkan alamat email yang benar, contoh: nama@email.com.';
+    if (!isPhone(normalizePhone(phone))) nextErrors.phone = 'Masukkan nomor telepon 9 sampai 15 angka.';
     if (COMPLAINT_REQUIRED && mainComplaint.trim().length === 0) {
       nextErrors.mainComplaint = 'Mohon isi keluhan utama Anda.';
     }
@@ -54,6 +70,8 @@ export default function PatientIntakeForm({ initial, onSubmit, onBack }: Patient
       name: name.trim(),
       gender,
       age: parsedAge,
+      email: email.trim(),
+      phone: normalizePhone(phone),
       mainComplaint: mainComplaint.trim(),
       complaintDuration: complaintDuration.trim(),
       complaintFrequency: complaintFrequency.trim(),
@@ -77,7 +95,7 @@ export default function PatientIntakeForm({ initial, onSubmit, onBack }: Patient
         <p className="text-xs font-semibold uppercase tracking-wider text-mint-700">Langkah 1 dari 2</p>
         <h1 className="mt-2 text-3xl font-bold leading-[1.2] tracking-tight text-stone-900">Ceritakan sedikit tentang Anda</h1>
         <p className="mt-3 text-sm leading-[1.5] text-stone-600">
-          Informasi ini membantu konsultan memahami kondisi Anda. Nama, jenis kelamin, dan usia wajib diisi; bagian lain boleh dikosongkan.
+          Informasi ini membantu konsultan memahami kondisi Anda. Nama, jenis kelamin, usia, email, dan nomor telepon wajib diisi; bagian lain boleh dikosongkan.
         </p>
 
         <div className="mt-6 flex gap-3 rounded-3xl bg-mint-50 p-4 ring-1 ring-mint-200">
@@ -138,6 +156,58 @@ export default function PatientIntakeForm({ initial, onSubmit, onBack }: Patient
               />
               {errors.age && <span className="text-xs text-peach-800">{errors.age}</span>}
             </label>
+          </div>
+
+          <div className="space-y-2">
+            <div className="grid gap-6 sm:grid-cols-2">
+            <label className="block space-y-2">
+              <span className="text-sm font-semibold text-stone-800">
+                Email <span className="text-peach-800" aria-hidden>*</span>
+              </span>
+              <input
+                type="email"
+                inputMode="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+                }}
+                maxLength={EMAIL_MAX_LENGTH}
+                required
+                autoComplete="email"
+                placeholder="nama@email.com"
+                aria-invalid={Boolean(errors.email)}
+                className={inputClass}
+              />
+              {errors.email && <span className="text-xs text-peach-800">{errors.email}</span>}
+            </label>
+
+            <label className="block space-y-2">
+              <span className="text-sm font-semibold text-stone-800">
+                Nomor telepon / WhatsApp <span className="text-peach-800" aria-hidden>*</span>
+              </span>
+              <input
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(event) => {
+                  setPhone(event.target.value);
+                  if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+                }}
+                maxLength={24}
+                required
+                autoComplete="tel"
+                placeholder="0812 3456 7890"
+                aria-invalid={Boolean(errors.phone)}
+                className={inputClass}
+              />
+              {errors.phone && <span className="text-xs text-peach-800">{errors.phone}</span>}
+            </label>
+            </div>
+            <p className="text-xs leading-[1.5] text-stone-500">
+              Disimpan terenkripsi dan hanya dilihat konsultan bila Anda berkonsultasi. Di halaman hasil, Anda bisa mengirim
+              ringkasan ke email ini lewat aplikasi email Anda sendiri.
+            </p>
           </div>
 
           {/* Pilihan tunggal bergaya centang: input radio asli (keyboard & pembaca layar), kotak centang sebagai tampilan. */}
