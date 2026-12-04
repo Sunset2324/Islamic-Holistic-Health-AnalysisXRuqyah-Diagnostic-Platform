@@ -18,6 +18,10 @@ const MIGRATIONS = [
      CONSTRAINT fk_blob_image FOREIGN KEY (storage_key) REFERENCES images(storage_key) ON DELETE CASCADE
    ) ENGINE=InnoDB`,
 
+  // Sebutan staf (4 Desember 2026): "konsultan" atau "terapis". Hanya label; hak akses tetap dari kolom role.
+  // Akun lama otomatis "konsultan".
+  `ALTER TABLE accounts ADD COLUMN IF NOT EXISTS staff_title ENUM('konsultan','terapis') NOT NULL DEFAULT 'konsultan'`,
+
   // Laporan akhir (blueprint bagian 12, 28 November 2026): potensi ruqyah A-D dan 4 pilar boleh dicentang lebih dari
   // satu; catatan kondisi psikis dan fisik (terenkripsi, AAD per baris+kolom) masing-masing dengan centang "sertakan".
   `ALTER TABLE consultations

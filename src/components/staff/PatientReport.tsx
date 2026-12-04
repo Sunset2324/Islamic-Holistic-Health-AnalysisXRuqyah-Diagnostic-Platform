@@ -14,7 +14,9 @@ export default function PatientReport({ data }: { data: PatientReportData }) {
         </div>
         <div className="text-right text-xs text-stone-600">
           <p>{data.dateLabel}</p>
-          <p>Konsultan: {data.consultantName}</p>
+          <p>
+            {data.consultantLabel}: {data.consultantName}
+          </p>
         </div>
       </header>
 

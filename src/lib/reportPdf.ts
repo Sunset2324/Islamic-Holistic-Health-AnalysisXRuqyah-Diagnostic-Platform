@@ -70,7 +70,7 @@ function render(doc: JsPdf, data: PatientReportData, size: number, logo: string 
     doc.setTextColor(...MUTED);
     doc.text('Laporan Konsultasi Kesehatan Holistik', MARGIN + 16, y + 11);
     doc.text(toPdfText(data.dateLabel), PAGE_W - MARGIN, y + 6, { align: 'right' });
-    doc.text(toPdfText(`Konsultan: ${data.consultantName}`), PAGE_W - MARGIN, y + 11, { align: 'right' });
+    doc.text(toPdfText(`${data.consultantLabel}: ${data.consultantName}`), PAGE_W - MARGIN, y + 11, { align: 'right' });
     doc.setDrawColor(...MINT);
     doc.setLineWidth(0.6);
     doc.line(MARGIN, y + 16, PAGE_W - MARGIN, y + 16);
