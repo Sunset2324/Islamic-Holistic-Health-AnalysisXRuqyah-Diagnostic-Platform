@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
-import { Activity, ArrowRight, HeartHandshake, Lock, MessageCircleHeart, ShieldCheck, Sparkles, Stethoscope, SunMedium } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Activity, ArrowRight, HeartHandshake, Lock, MessageCircleHeart, PlayCircle, ShieldCheck, Sparkles, Stethoscope, SunMedium } from 'lucide-react';
 import HeroScene from './HeroScene';
+import TutorialDialog from './TutorialDialog';
 
 interface LandingPageProps {
   onStart: () => void;
@@ -37,8 +38,10 @@ const SAFE_POINTS = [
 ];
 
 export default function LandingPage({ onStart, banner }: LandingPageProps) {
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   return (
     <div className="patient-bg">
+      <TutorialDialog open={tutorialOpen} onClose={() => setTutorialOpen(false)} onStart={onStart} />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-2">
           <img src="/favicon.svg" alt="" className="h-10 w-10 rounded-2xl shadow-[0_6px_16px_-6px_rgba(34,136,106,0.7)]" />
@@ -70,8 +73,12 @@ export default function LandingPage({ onStart, banner }: LandingPageProps) {
                 Mulai Analisis
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </button>
-              <p className="text-xs text-stone-500">Sekitar 3–5 menit. Pertanyaan yang tidak ingin dijawab boleh dilewati.</p>
+              <button type="button" onClick={() => setTutorialOpen(true)} className="btn-soft px-6 py-3.5">
+                <PlayCircle className="h-4 w-4" />
+                Tutorial mengisi
+              </button>
             </div>
+            <p className="text-xs text-stone-500">Sekitar 3–5 menit. Pertanyaan yang tidak ingin dijawab boleh dilewati.</p>
             {banner}
             <p className="max-w-xl text-xs leading-[1.5] text-stone-500">
               Dengan menekan &quot;Mulai Analisis&quot;, Anda menyetujui jawaban Anda digunakan untuk menyusun hasil ini
